@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="generator" content="locked-page-v1"><title>잠긴 페이지</title>
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif;background:Canvas;color:CanvasText}form{width:min(320px,86vw)}h1{font-size:20px}input[type=password]{box-sizing:border-box;width:100%;font-size:16px;padding:12px;border:1px solid #8888;border-radius:8px}button{width:100%;margin-top:12px;padding:12px;font-size:16px;border:0;border-radius:8px;background:#1f5fd0;color:#fff}button:disabled{opacity:.6}label{display:block;margin-top:12px}p{min-height:1.4em}</style></head>
+<body><form id="f"><h1>비밀번호를 입력하세요</h1><input id="p" type="password" autocomplete="current-password" aria-label="비밀번호" required><label><input id="k" type="checkbox"> 이 기기에서 기억하기</label><button id="b">열기</button><p id="m" role="status"></p></form>
+<script>(()=>{
+const BASE='https://raw.githubusercontent.com/978sarang/my-note/data/',K='lock_key',$=i=>document.getElementById(i),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),un=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const st=[()=>sessionStorage,()=>localStorage],get=s=>{for(const f of st)try{const v=JSON.parse(f().getItem(K));if(v&&v.s===s)return v.k}catch(e){}},put=(f,v)=>{try{f().setItem(K,JSON.stringify(v))}catch(e){}},drop=()=>st.forEach(f=>{try{f().removeItem(K)}catch(e){}});
+const load=async n=>{const r=await fetch0(BASE+n+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status===404?'아직 올라온 결과가 없어요. PC에서 프로그램을 켜 주세요.':'잠시 뒤 다시 열어 주세요. ('+r.status+')');return new Uint8Array(await r.arrayBuffer())};
+const fetch0=window.fetch.bind(window);let key;
+const salt=b=>hex(b.slice(8,24)),iter=b=>new DataView(b.buffer).getUint32(4);
+const open=async b=>{const k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']);let d;try{d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(24,36),additionalData:b.slice(0,24)},k,b.slice(36))}catch(e){const x=Error('비밀번호가 맞지 않아요.');x.bad=1;throw x}
+ return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+async function show(b){const d=JSON.parse(await open(b)),html=await open(await load(d.page));let last=d;
+ window.fetch=async(u,o)=>{if(!String(u).startsWith('prices.json'))return fetch0(u,o);
+  try{const n=JSON.parse(await open(await load('d.enc')));if(n.page>=last.page)last=n}catch(e){if(e.bad)location.reload()}
+  return new Response(JSON.stringify(last.prices),{headers:{'Content-Type':'application/json'}})};
+ document.open();document.write(html);document.close()}
+const say=t=>{if($('m'))$('m').textContent=t};
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('b').disabled=true;say('여는 중…');try{const b=await load('d.enc'),s=salt(b),keep=$('k').checked;
+ const pk=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+ key=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b.slice(8,24),iterations:iter(b)},pk,256));
+ await open(b);drop();put(st[0],{s,k:key});if(keep)put(st[1],{s,k:key});await show(b)}catch(x){say(x.message);if($('b'))$('b').disabled=false}});
+(async()=>{try{if(!st.some(f=>{try{return f().getItem(K)}catch(e){}}))return;say('여는 중…');const b=await load('d.enc');key=get(salt(b));if(!key){drop();return say('비밀번호가 바뀌었어요. 새 비밀번호를 입력하세요.')}await show(b)}catch(x){if(x.bad)drop();say(x.message)}})();
+})()</script></body></html>
