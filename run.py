@@ -35,10 +35,10 @@ def main():
     conf = dict(token=os.environ['GH_TOKEN'], owner=owner, repo=repo, salt=salt['page'], key=kdf(salt['page']).hex())
     try:
         with open(os.devnull, 'w') as n, contextlib.redirect_stdout(n), contextlib.redirect_stderr(n):
-            import job; job.run(conf)
+            import job; note = job.run(conf)
     except BaseException as e:
         t = traceback.extract_tb(e.__traceback__)[-1]
         print('실패:', type(e).__name__, getattr(e, 'code', ''), os.path.basename(t.filename), t.lineno); return 1
-    print('올렸어요'); return 0
+    print('올렸어요', note or ''); return 0
 
 if __name__ == '__main__': sys.exit(main())
