@@ -1,0 +1,26 @@
+name: clock
+# GitHub 예약(cron)은 늦거나 빠져서, 이 작업이 스스로를 다시 불러 15분마다 이어서 돌아요.
+# 대기는 환경 w15 의 Wait timer(15분)가 맡아서 서버를 쓰지 않아요. cron 은 끊겼을 때 되살리는 용도예요.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+permissions:
+  actions: write
+concurrency: {group: clock, cancel-in-progress: false}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    environment: {name: w15, deployment: false}
+    timeout-minutes: 5
+    env: {GH_TOKEN: '${{ github.token }}', TZ: Asia/Seoul}
+    steps:
+      - run: |
+          R="repos/$GITHUB_REPOSITORY/actions"
+          go() { for i in 1 2 3 4 5; do gh api -X POST "$R/workflows/$1/dispatches" -f ref=main && return 0; sleep 10; done; return 1; }
+          started=$(date -d "$(gh api "$R/runs/$GITHUB_RUN_ID" --jq .created_at)" +%s)
+          if [ $(( $(date +%s) - started )) -lt 600 ]; then echo "Wait timer 가 없어요. 멈춰요."; exit 1; fi
+          t=$((10#$(date +%H%M))); d=$(date +%u)
+          if [ "$d" -le 5 ] && { { [ $t -ge 905 ] && [ $t -le 1535 ]; } || { [ $t -ge 1545 ] && [ $t -le 1625 ]; }; }; then go update.yml || echo "이번 스캔은 건너뜀"; fi
+          if [ $t -lt 100 ]; then gh api -X PUT "$R/workflows/clock.yml/enable" || true; fi
+          go clock.yml

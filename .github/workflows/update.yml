@@ -1,16 +1,11 @@
 name: update
 on:
-  schedule:            # UTC. 한국시간 평일 9:17~14:47 30분마다, 15:03, 15:47, 16:17
-    - cron: '17,47 0-5 * * 1-5'
-    - cron: '3,47 6 * * 1-5'
-    - cron: '17 7 * * 1-5'
   workflow_dispatch:
   push:
     branches: [main]
     paths: [code.enc, run.py, .github/workflows/update.yml]
 permissions:
   contents: write
-  actions: write
 concurrency: {group: update, cancel-in-progress: false}
 jobs:
   update:
@@ -27,8 +22,3 @@ jobs:
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
           GH_TOKEN: ${{ github.token }}
-      - name: keep schedule on
-        if: github.event_name == 'schedule'
-        continue-on-error: true
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
-        env: {GH_TOKEN: '${{ github.token }}'}
